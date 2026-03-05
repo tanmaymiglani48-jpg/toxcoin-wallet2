@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ToxCoin Wallet</title>
+</head>
+
+<body style="font-family:Arial; text-align:center; margin-top:40px;">
+
+<h1>ToxCoin Wallet</h1>
+
+<button onclick="createWallet()">Create Wallet</button>
+
+<p><b>Your Address:</b></p>
+<p id="address"></p>
+
+<p><b>Balance:</b></p>
+<p id="balance">0 TOX</p>
+
+<hr>
+
+<h3>Send TOX</h3>
+
+<input id="receiver" placeholder="Receiver address"><br><br>
+<input id="amount" placeholder="Amount"><br><br>
+
+<button onclick="sendTOX()">Send</button>
+
+<p id="status"></p>
+
+<script>
+
+let wallet = localStorage.getItem("tox_wallet");
+let balances = JSON.parse(localStorage.getItem("tox_balances")) || {};
+
+function randomHex(length){
+    let chars="abcdef0123456789";
+    let result="";
+    for(let i=0;i<length;i++){
+        result+=chars[Math.floor(Math.random()*chars.length)];
+    }
+    return result;
+}
+
+function createWallet(){
+
+    if(!wallet){
+
+        wallet = "0x"+randomHex(40);
+
+        balances[wallet] = 1000000000000000;
+
+        localStorage.setItem("tox_wallet", wallet);
+        localStorage.setItem("tox_balances", JSON.stringify(balances));
+    }
+
+    document.getElementById("address").innerText = wallet;
+
+    updateBalance();
+}
+
+function updateBalance(){
+
+    document.getElementById("balance").innerText =
+        (balances[wallet] || 0) + " TOX";
+}
+
+function sendTOX(){
+
+    let receiver = document.getElementById("receiver").value;
+    let amount = parseInt(document.getElementById("amount").value);
+
+    if(!balances[receiver]){
+        balances[receiver] = 0;
+    }
+
+    if(balances[wallet] >= amount){
+
+        balances[wallet] -= amount;
+        balances[receiver] += amount;
+
+        localStorage.setItem("tox_balances", JSON.stringify(balances));
+
+        document.getElementById("status").innerText =
+            "Transaction successful";
+
+        updateBalance();
+
+    }else{
+
+        document.getElementById("status").innerText =
+            "Not enough TOX";
+    }
+}
+
+if(wallet){
+    document.getElementById("address").innerText = wallet;
+    updateBalance();
+}
+
+</script>
+
+</body>
+</html>
