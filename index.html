@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ToxCoin Wallet</title>
+</head>
+<body>
+
+<h2>ToxCoin Wallet Generator</h2>
+<button onclick="generateWallet()">Create Wallet</button>
+
+<p><b>Private Key:</b> <span id="privateKey"></span></p>
+<p><b>Public Address:</b> <span id="publicKey"></span></p>
+
+<script src="https://cdn.jsdelivr.net/npm/elliptic/dist/elliptic.min.js"></script>
+
+<script>
+const EC = elliptic.ec;
+const ec = new EC('secp256k1');
+
+function generateWallet() {
+    const key = ec.genKeyPair();
+
+    const privateKey = key.getPrivate('hex');
+    const publicKey = key.getPublic('hex');
+
+    document.getElementById("privateKey").innerText = privateKey;
+    document.getElementById("publicKey").innerText = publicKey;
+}
+</script>
+
+</body>
+</html>
