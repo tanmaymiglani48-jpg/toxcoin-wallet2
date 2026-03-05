@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+<title>ToxCoin Wallet</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+</head>
+
+<body style="font-family:Arial;text-align:center;margin-top:40px;">
+
+<h1>ToxCoin Wallet</h1>
+
+<button onclick="createWallet()">Create Wallet</button>
+
+<p><b>Your Address:</b></p>
+<p id="address"></p>
+
+<p><b>Balance:</b></p>
+<p id="balance">0 TOX</p>
+
+<hr>
+
+<h3>Send TOX</h3>
+
+<input id="receiver" placeholder="Receiver address"><br><br> <input id="amount" placeholder="Amount"><br><br>
+
+<button onclick="sendTOX()">Send</button>
+
+<p id="status"></p>
+
+<script>
+
+/* Firebase config */
+const firebaseConfig = {
+  apiKey: "AIzaSyDmskjSSUOnaN-23gzZQxDxm4edETjrlqo",
+  authDomain: "toxcoin-network.firebaseapp.com",
+  projectId: "toxcoin-network",
+  storageBucket: "toxcoin-network.firebasestorage.app",
+  messagingSenderId: "229277018456",
+  appId: "1:229277018456:web:66f7909d3a155cfe909d2d"
+};
+
+/* Start Firebase */
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+/* Wallet from browser storage */
+let wallet = localStorage.getItem("tox_wallet");
+
+/* Random address generator */
+function randomHex(length){
+let chars="abcdef0123456789";
+let result="";
+for(let i=0;i<length;i++){
+result+=chars[Math.floor(Math.random()*chars.length)];
+}
+return result;
+}
+
+/* Create wallet */
+async function createWallet(){
+
+wallet = "0x"+randomHex(40);
+
+localStorage.setItem("tox_wallet",wallet);
+
+await db.collection("wallets").doc(wallet).set({
+balance:1000000000000000
+});
+
+document.getElementById("address").innerText=wallet;
+
+updateBalance();
+
+}
+
+/* Load balance */
+async function updateBalance(){
+
+if(!wallet) return;
+
+let doc = await db.collection("wallets").doc(wallet).get();
+
+if(doc.exists){
+document.getElementById("balance").innerText=
+doc.data().balance+" TOX";
+}
+
+}
+
+/* Send TOX */
+async function sendTOX(){
+
+let receiver=document.getElementById("receiver").value;
+let amount=parseInt(document.getElementById("amount").value);
+
+let senderRef=db.collection("wallets").doc(wallet);
+let receiverRef=db.collection("wallets").doc(receiver);
+
+let sender=await senderRef.get();
+
+if(sender.data().balance>=amount){
+
+await senderRef.update({
+balance: sender.data().balance-amount
+});
+
+let rec=await receiverRef.get();
+
+if(rec.exists){
+
+await receiverRef.update({
+balance: rec.data().balance+amount
+});
+
+}else{
+
+await receiverRef.set({
+balance:amount
+});
+
+}
+
+document.getElementById("status").innerText="Transaction successful";
+
+updateBalance();
+
+}else{
+
+document.getElementById("status").innerText="Not enough TOX";
+
+}
+
+}
+
+/* Show wallet automatically on refresh */
+window.onload=function(){
+
+if(wallet){
+
+document.getElementById("address").innerText=wallet;
+
+updateBalance();
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
